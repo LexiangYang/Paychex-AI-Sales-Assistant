@@ -1,0 +1,195 @@
+﻿<!doctype html><html><head><meta charset="utf-8"><title>Voice Phase Pipeline V3 Plan</title><style>body{font-family:Consolas,Menlo,monospace;padding:24px;line-height:1.45;white-space:pre-wrap;}</style></head><body>---
+name: Voice Phase Pipeline V3
+overview: Build a pain-point-first voice pipeline that keeps the existing RAG core, detects customer pain points from live conversation segments, and returns catalog-grounded product recommendations with low-noise updates.
+todos:
+  - id: v3-core-loop
+    content: Finalize pain-point-first orchestration loop and minimal rep output.
+    status: pending
+  - id: v3-segment-contract
+    content: Define segment analysis JSON contract for pains, evidence, mapping, and missing info.
+    status: pending
+  - id: v3-trigger-policy
+    content: Set trigger, suppression, and cooldown thresholds for recommendation refresh.
+    status: pending
+  - id: v3-rag-input
+    content: Build RAG input composer centered on detected pain points and mapped categories.
+    status: pending
+  - id: v3-rep-ux
+    content: Keep rep output minimal: recommendation, why, next question, missing info.
+    status: pending
+  - id: v3-eval
+    content: Use sample transcripts only for replay evaluation and threshold tuning.
+    status: pending
+isProject: false
+---
+
+# Voice-Phase Pipeline V3 Plan
+
+## Goals
+- Preserve existing RAG core in [C:\Users\Krisr\Downloads\m2\m2\rag_agent.py](C:\Users\Krisr\Downloads\m2\m2\rag_agent.py) and avoid risky rewrites.
+- Upgrade [C:\Users\Krisr\Downloads\m2\m2\voice_rag_agent.py](C:\Users\Krisr\Downloads\m2\m2\voice_rag_agent.py) into a call copilot orchestrator optimized for rep flow.
+- Use `sample data` as conversation-flow inspection and replay evaluation only.
+- Balance speed and quality via hybrid detection: utterance-level triggers + segment-level analysis.
+- Treat detected pain points as solution-intent signals mapped to Paychex catalog categories before recommendation refresh.
+
+## Target Architecture
+```mermaid
+flowchart LR
+  micAudio[MicAudio] --&gt; rtTranscribe[RealtimeTranscription]
+  rtTranscribe --&gt; segmentBuilder[SegmentBuilder]
+  segmentBuilder --&gt; segmentAnalyzer[SegmentAnalyzer]
+  segmentAnalyzer --&gt; memoryState[ConversationMemoryState]
+  memoryState --&gt; triggerManager[TriggerManager]
+  memoryState --&gt; painSolutionMapper[PainToSolutionMapper]
+  painSolutionMapper --&gt; ragInputBuilder[RagInputBuilder]
+  ragInputBuilder --&gt; ragCore[ExistingRunAgent]
+  ragCore --&gt; repCards[RepAssistCards]
+  memoryState --&gt; repCards
+```
+
+## Voice Phases and Behavior
+- **Phase 1: Realtime transcription + segment buffering**
+  - Keep current realtime transcript path untouched.
+  - Build segments every 8 finalized turns or 30 seconds.
+
+- **Phase 2: Segment pain-point analysis (LLM)**
+  - Extract pain points, evidence snippets, missing info, and next best question.
+  - Return strict JSON with confidence scores.
+
+- **Phase 3: Pain-to-product mapping**
+  - Map pains to product categories from [C:\Users\Krisr\Downloads\m2\m2\Paychex_Products_With_Links.csv](C:\Users\Krisr\Downloads\m2\m2\Paychex_Products_With_Links.csv).
+  - Only proceed to recommendation refresh when mapping is actionable.
+
+## Phase 3 LLM Contract (Detailed)
+- **When it runs**
+  - Primary cadence: every 8 finalized turns or every 30 seconds, whichever occurs first.
+  - Early run: triggered by high-priority pain signals (`pricingPain`, `servicePain`, `compliancePain`, `integrationPain`).
+  - Cooldown: do not run more than once every 15 seconds unless an urgent trigger appears.
+
+- **LLM input payload**
+  - `segment_text`: current segment transcript only (bounded window).
+  - `recent_context_summary`: compact summary from prior segments.
+  - `last_pain_state`: prior pain detections and confidence.
+  - `catalog_categories`: valid categories derived from product CSV.
+
+- **Required JSON output schema**
+  - `pain_points`: list of detected customer pains.
+  - `pain_confidence`: number (0-1).
+  - `evidence_quotes`: short supporting snippets.
+  - `mapped_categories`: ranked categories for those pains.
+  - `mapping_confidence`: number (0-1).
+  - `missing_info`: ranked list of missing fields needed for stronger recommendations.
+  - `next_best_question`: one high-impact question for rep to ask next.
+  - `context_change_score`: 0-1 score indicating how much state changed vs prior segment.
+
+- **Confidence thresholds**
+  - `&gt;=0.80`: publish directly to rep cards.
+  - `0.60-0.79`: publish with conservative phrasing.
+  - `&lt;0.60`: hold from rep cards; use internally for follow-up verification only.
+
+- **RAG trigger decision from Phase 3 output**
+  - Trigger recommendation refresh if:
+    - `pain_confidence &gt;= 0.70` and `mapping_confidence &gt;= 0.65`, or
+    - `context_change_score &gt;= 0.55`.
+  - Suppress refresh if recommendation hash is equivalent or no new pain evidence exists.
+
+- **Phase 4: RAG recommendation refresh (throttled)**
+  - Call existing `run_agent(...)` only when trigger policy passes.
+  - Feed structured composed input: latest segment summary + key transcript window + mapped solution categories.
+  - Store recommendation hash to avoid repeating equivalent output.
+
+## Pain-to-Solution Mapping Policy
+- Purpose: ensure pipeline reacts to pains that Paychex products can actually resolve.
+- Input:
+  - detected pain signals from segment analysis,
+  - category metadata from [C:\Users\Krisr\Downloads\m2\m2\Paychex_Products_With_Links.csv](C:\Users\Krisr\Downloads\m2\m2\Paychex_Products_With_Links.csv).
+- Output:
+  - `candidate_solution_categories` (ranked),
+  - `category_match_confidence`,
+  - `blocked_categories` (optional policy conflicts).
+- Rule:
+  - trigger product recommendation refresh only when at least one non-blocked category reaches mapping confidence threshold (default `&gt;= 0.65`).
+  - if pain confidence is high but mapping confidence is low, ask a clarifying next-best-question instead of recommending.
+
+- **Phase 5: Rep assist output layer**
+  - Render compact cards: `BestNextAction`, `TopRecommendation`, `MissingInfo`, `UpsellOpportunity`.
+  - Show at most 1-2 high-priority actions to minimize rep distraction.
+
+## Pain-First Signal Schema (V3)
+- `pricingPain`
+- `servicePain`
+- `manualProcessPain`
+- `compliancePain`
+- `integrationPain`
+- `readinessSignal` (decision-maker or timeline)
+
+Each signal should carry:
+- `event_type`
+- `confidence` (0-1)
+- `evidence_text`
+- `timestamp/turn_id`
+- `action_priority` (`low|medium|high`)
+
+## Trigger Policy (Efficiency + Accuracy)
+- **Immediate trigger** when high-priority pain signals appear:
+  - explicit pricing dissatisfaction, service/process pain, compliance pain, or integration pain.
+- **Scheduled trigger** every 30-45 seconds if `context_change_score` is high.
+- **Actionability gate** before RAG refresh:
+  - require `pain_confidence &gt;= 0.70` and at least one mapped, non-blocked solution category.
+- **Suppression rules**:
+  - no meaningful state change since last recommendation,
+  - only administrative/contact updates without pain evidence,
+  - confidence below threshold,
+  - pain detected but no actionable mapping to catalog categories.
+- **Cooldown**:
+  - minimum 15-25 seconds between heavy analyses to avoid churn.
+
+## Data Model Additions
+In [C:\Users\Krisr\Downloads\m2\m2\voice_rag_agent.py](C:\Users\Krisr\Downloads\m2\m2\voice_rag_agent.py):
+- `ConversationMemory`
+- `SegmentBuffer`
+- `PainSignalRecord`
+- `TriggerDecision`
+
+In new helper module (recommended):
+- [C:\Users\Krisr\Downloads\m2\m2\voice_pipeline_policy.py](C:\Users\Krisr\Downloads\m2\m2\voice_pipeline_policy.py)
+  - event taxonomy
+  - trigger thresholds
+  - suppression/cooldown policy
+
+## Accuracy Controls
+- Confidence scoring with evidence snippets.
+- Guardrail checks against catalog grounding before displaying recommendation/upsell.
+- Require two corroborating signals for sensitive upsell prompts.
+- Separate detection confidence from recommendation confidence.
+
+## Performance Controls
+- Fast path: regex/keyword + lightweight model classification.
+- Heavy path: segment summarization and RAG on gated cadence only.
+- Keep rolling windows bounded (token-safe recent context + structured memory summary).
+- Cache and compare recommendation hashes to skip duplicates.
+
+## Offline Evaluation Plan Using `sample data`
+- Build replay runner to process transcripts in chronological order and simulate real-time behavior.
+- Track:
+  - event precision/recall (manual spot-check rubric),
+  - recommendation relevance score,
+  - latency per stage,
+  - duplicate recommendation rate,
+  - missed-info completion rate by end of call.
+- Tune thresholds using at least 3 transcript archetypes (`current client`, `non client`, `resistant prospect`).
+
+## Rollout Approach
+- **Step 1:** add segment buffering and cadence logic.
+- **Step 2:** add segment LLM pain extraction contract.
+- **Step 3:** add pain-to-category mapping and gated RAG refresh.
+- **Step 4:** keep rep output minimal and suppress duplicates.
+- **Step 5:** replay `sample data` transcripts for threshold tuning.
+
+## Key Implementation Principles
+- Keep [C:\Users\Krisr\Downloads\m2\m2\rag_agent.py](C:\Users\Krisr\Downloads\m2\m2\rag_agent.py) as stable recommendation core.
+- Keep sample data out of core runtime logic; use it for replay evaluation.
+- Concentrate orchestration and policy in [C:\Users\Krisr\Downloads\m2\m2\voice_rag_agent.py](C:\Users\Krisr\Downloads\m2\m2\voice_rag_agent.py) and small helper modules.
+- Prefer pain-to-product actionability over generic signal churn.
+- Optimize for rep trust: fewer, higher-quality, context-grounded prompts.
+</body></html>

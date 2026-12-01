@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Paychex RAG Pipeline</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #f8f8f8; padding: 40px; }
+
+  .title { text-align: center; margin-bottom: 40px; }
+  .title h1 { font-size: 28px; color: #1a1a1a; font-weight: 700; }
+  .title p { font-size: 14px; color: #888; margin-top: 6px; }
+
+  .pipeline { display: flex; align-items: flex-start; justify-content: center; gap: 0; flex-wrap: nowrap; }
+
+  .step { width: 200px; text-align: center; position: relative; }
+
+  .step-number {
+    width: 36px; height: 36px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 700; color: white; margin-bottom: 12px;
+  }
+
+  .step-box {
+    background: white; border-radius: 12px; padding: 20px 16px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.08); min-height: 160px;
+    border-top: 4px solid;
+  }
+
+  .step-box h3 { font-size: 15px; font-weight: 700; margin-bottom: 8px; color: #1a1a1a; }
+  .step-box p { font-size: 12px; color: #666; line-height: 1.6; text-align: left; }
+  .step-box .tech { font-size: 11px; color: #999; margin-top: 10px; background: #f5f5f5; padding: 4px 8px; border-radius: 4px; display: inline-block; }
+
+  .arrow-container { display: flex; align-items: center; padding-top: 80px; }
+  .arrow { font-size: 24px; color: #ccc; }
+
+  /* Colors per step */
+  .step:nth-child(1) .step-number { background: #4A90D9; }
+  .step:nth-child(1) .step-box { border-top-color: #4A90D9; }
+
+  .step:nth-child(3) .step-number { background: #E8913A; }
+  .step:nth-child(3) .step-box { border-top-color: #E8913A; }
+
+  .step:nth-child(5) .step-number { background: #5AAE61; }
+  .step:nth-child(5) .step-box { border-top-color: #5AAE61; }
+
+  .step:nth-child(7) .step-number { background: #9B59B6; }
+  .step:nth-child(7) .step-box { border-top-color: #9B59B6; }
+
+  .step:nth-child(9) .step-number { background: #E74C3C; }
+  .step:nth-child(9) .step-box { border-top-color: #E74C3C; }
+
+  /* Terminal demo */
+  .terminal {
+    background: #1e1e1e; color: #d4d4d4; border-radius: 10px;
+    padding: 24px; margin: 40px auto; max-width: 900px;
+    font-family: 'Menlo', 'Consolas', monospace; font-size: 13px;
+    line-height: 1.8; box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+  }
+  .terminal .bar {
+    display: flex; gap: 6px; margin-bottom: 16px; padding-bottom: 12px;
+    border-bottom: 1px solid #333;
+  }
+  .terminal .dot { width: 12px; height: 12px; border-radius: 50%; }
+  .terminal .red { background: #ff5f57; }
+  .terminal .yellow { background: #febc2e; }
+  .terminal .green { background: #28c840; }
+
+  .cmd { color: #98c379; }
+  .prompt { color: #61afef; }
+  .output { color: #abb2bf; }
+  .highlight { color: #e5c07b; }
+  .success { color: #98c379; }
+  .dim { color: #636d83; }
+  .step-label { color: #c678dd; font-weight: bold; }
+
+  .section-title { text-align: center; font-size: 20px; font-weight: 700; color: #1a1a1a; margin: 50px 0 20px; }
+</style>
+</head>
+<body>
+
+<div class="title">
+  <h1>RAG Recommendation Agent Pipeline</h1>
+  <p>Paychex AI Sales Enablement — End-to-End Flow</p>
+</div>
+
+<div class="pipeline">
+  <div class="step">
+    <div class="step-number">1</div>
+    <div class="step-box">
+      <h3>User Input</h3>
+      <p>Sales rep enters a customer transcript or query into the terminal.</p>
+      <div class="tech">Terminal / CLI</div>
+    </div>
+  </div>
+
+  <div class="arrow-container"><span class="arrow">→</span></div>
+
+  <div class="step">
+    <div class="step-number">2</div>
+    <div class="step-box">
+      <h3>Intent Extraction</h3>
+      <p>LLM analyzes the input. Extracts customer intent, key needs, and relevant product categories.</p>
+      <div class="tech">GPT-4o-mini</div>
+    </div>
+  </div>
+
+  <div class="arrow-container"><span class="arrow">→</span></div>
+
+  <div class="step">
+    <div class="step-number">3</div>
+    <div class="step-box">
+      <h3>Retrieval</h3>
+      <p>Queries ChromaDB with extracted intent. Returns top-5 most relevant product content chunks.</p>
+      <div class="tech">ChromaDB + OpenAI Embeddings</div>
+    </div>
+  </div>
+
+  <div class="arrow-container"><span class="arrow">→</span></div>
+
+  <div class="step">
+    <div class="step-number">4</div>
+    <div class="step-box">
+      <h3>LLM Synthesis</h3>
+      <p>LLM reads retrieved content + official product catalog. Generates recommendation using only catalog-approved names and links.</p>
+      <div class="tech">GPT-4o-mini + Product Catalog</div>
+    </div>
+  </div>
+
+  <div class="arrow-container"><span class="arrow">→</span></div>
+
+  <div class="step">
+    <div class="step-number">5</div>
+    <div class="step-box">
+      <h3>Output</h3>
+      <p>Product recommendation with exact product name and citation link from official catalog.</p>
+      <div class="tech">JSON log + Terminal output</div>
+    </div>
+  </div>
+</div>
+
+<div class="section-title">Live Demo — Terminal View</div>
+
+<div class="terminal">
+  <div class="bar">
+    <div class="dot red"></div>
+    <div class="dot yellow"></div>
+    <div class="dot green"></div>
+  </div>
+
+  <span class="prompt">$ </span><span class="cmd">python rag_agent.py</span><br>
+  <span class="output">📂 Loaded ChromaDB with 2475 chunks</span><br>
+  <span class="output">📋 Loaded 187 products from official catalog</span><br>
+  <span class="output">🤖 LLM: gpt-4o-mini</span><br><br>
+
+  <span class="output">Type a customer transcript or question below.</span><br>
+  <span class="output">Type 'quit' to exit, 'log' to save conversation history.</span><br><br>
+
+  <span class="dim">------------------------------------------------------------</span><br>
+  <span class="prompt">📝 Enter query: </span><span class="cmd">I have 50 employees and need help with payroll and retirement benefits</span><br><br>
+
+  <span class="step-label">🔍 Step 1: Extracting intent...</span><br>
+  <span class="output">&nbsp;&nbsp;&nbsp;Intent: Customer needs payroll processing and retirement plan for mid-size business</span><br>
+  <span class="output">&nbsp;&nbsp;&nbsp;Needs: payroll processing, retirement benefits, 401(k) administration</span><br>
+  <span class="output">&nbsp;&nbsp;&nbsp;Categories: Payroll & Financial Support, Benefits Admin & Retirement</span><br>
+  <span class="output">&nbsp;&nbsp;&nbsp;Latency: </span><span class="highlight">1.2s</span><br><br>
+
+  <span class="step-label">📚 Step 2: Retrieving relevant products...</span><br>
+  <span class="output">&nbsp;&nbsp;&nbsp;Retrieved 5 chunks:</span><br>
+  <span class="output">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Paychex Flex Payroll (Payroll & Financial Support)</span><br>
+  <span class="output">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- 401(k) Traditional (Benefits Admin & Retirement)</span><br>
+  <span class="output">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- 401(k) Safe Harbor (Benefits Admin & Retirement)</span><br>
+  <span class="output">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Paychex Flex Enterprise (Paychex Flex - Payroll Bundles)</span><br>
+  <span class="output">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Group Health Insurance (Insurance)</span><br>
+  <span class="output">&nbsp;&nbsp;&nbsp;Latency: </span><span class="highlight">0.2s</span><br><br>
+
+  <span class="step-label">💡 Step 3: Generating recommendation...</span><br><br>
+
+  <span class="dim">============================================================</span><br>
+  <span class="success">📋 RECOMMENDATION</span><br>
+  <span class="dim">============================================================</span><br><br>
+
+  <span class="output">RECOMMENDED PRODUCTS:</span><br>
+  <span class="output">1. <span class="highlight">Paychex Flex Payroll</span> - Full-service payroll processing with automated</span><br>
+  <span class="output">&nbsp;&nbsp;&nbsp;tax filing, ideal for a 50-employee mid-size business.</span><br>
+  <span class="output">&nbsp;&nbsp;&nbsp;Link: https://www.paychex.com/payroll</span><br><br>
+  <span class="output">2. <span class="highlight">401(k) Traditional</span> - Comprehensive retirement plan with payroll</span><br>
+  <span class="output">&nbsp;&nbsp;&nbsp;integration, helping attract and retain talent.</span><br>
+  <span class="output">&nbsp;&nbsp;&nbsp;Link: https://www.paychex.com/retirement-services/401k</span><br><br>
+
+  <span class="output">⏱️  Total latency: </span><span class="highlight">3.8s</span><br>
+</div>
+
+</body>
+</html>

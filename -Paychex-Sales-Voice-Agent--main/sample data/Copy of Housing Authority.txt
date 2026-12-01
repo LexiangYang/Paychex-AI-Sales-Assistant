@@ -1,0 +1,11 @@
+Company Name: Housing Authority
+
+Employee Count: 23
+
+State: AR
+
+Industry: Government
+
+Paychex Status: Non Client
+
+Current Provider: ADP

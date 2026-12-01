@@ -1,0 +1,11 @@
+chromadb
+langchain-community
+langchain-openai
+langchain-text-splitters
+mistralai[realtime]
+python-dotenv
+requests
+beautifulsoup4
+sounddevice
+soundcard
+numpy

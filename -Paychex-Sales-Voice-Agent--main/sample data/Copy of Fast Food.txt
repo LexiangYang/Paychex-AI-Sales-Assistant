@@ -1,0 +1,11 @@
+Company Name: Fast Food
+
+Employee Count: 21
+
+State: NY
+
+Industry: Restaurant
+
+Paychex Status: Non Client
+
+Current Provider: ADP

@@ -1,0 +1,11 @@
+Company Name: Technologies Company
+
+Employee Count: 33 
+
+State: MO
+
+Industry: Computer Systems Design Services
+
+Paychex Status: Current Client
+
+Notes: Has Medical, Dental, Life, interested in PX Ben Admin Integration but doesn't want to switch the insurance at all

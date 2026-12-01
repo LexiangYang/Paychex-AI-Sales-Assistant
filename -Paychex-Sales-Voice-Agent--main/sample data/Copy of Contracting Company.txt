@@ -1,0 +1,11 @@
+Company Name: Contracting Company
+
+Employee Count: 28
+
+State: MI
+
+Industry: Contracting
+
+Paychex Status: Payroll Client
+
+Previous Provider: None - New Company
